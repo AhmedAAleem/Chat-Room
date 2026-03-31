@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Private Chat Room</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        .chat-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .chat-header {
+            background: #4a5568;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f7fafc;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 70%;
+        }
+        .message.sent {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        .message.received {
+            background: #e2e8f0;
+            color: #2d3748;
+        }
+        .message .name {
+            font-weight: bold;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+        .chat-input button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .room-info {
+            padding: 10px;
+            background: #edf2f7;
+            text-align: center;
+            font-size: 12px;
+            color: #4a5568;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>💬 Private Chat Room</h2>
+        </div>
+        <div class="room-info">
+            🔗 Share this link: <span id="roomLink"></span>
+            <button onclick="copyLink()">📋 Copy</button>
+        </div>
+        <div id="messages" class="chat-messages"></div>
+        <div class="chat-input">
+            <input type="text" id="messageInput" placeholder="Type your message..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">Send 💙</button>
+        </div>
+    </div>
+
+    <script>
+        // Generate a unique room ID from URL or create new one
+        const urlParams = new URLSearchParams(window.location.search);
+        let roomId = urlParams.get('room');
+        
+        if (!roomId) {
+            roomId = Math.random().toString(36).substring(2, 10);
+            window.history.pushState({}, '', `?room=${roomId}`);
+        }
+        
+        // Display room link
+        const roomLink = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
+        document.getElementById('roomLink').textContent = roomLink;
+        
+        // Get or create username
+        let username = localStorage.getItem('username');
+        if (!username) {
+            username = prompt('Enter your name:', 'Anonymous');
+            localStorage.setItem('username', username);
+        }
+        
+        // Load messages from localStorage (for demo)
+        let messages = JSON.parse(localStorage.getItem(`chat_${roomId}`) || '[]');
+        
+        function displayMessages() {
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.innerHTML = '';
+            messages.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${msg.username === username ? 'sent' : 'received'}`;
+                messageDiv.innerHTML = `
+                    <div class="name">${msg.username}</div>
+                    <div>${msg.text}</div>
+                    <div style="font-size: 10px; opacity: 0.7;">${new Date(msg.time).toLocaleTimeString()}</div>
+                `;
+                messagesDiv.appendChild(messageDiv);
+            });
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (text) {
+                const message = {
+                    username: username,
+                    text: text,
+                    time: Date.now()
+                };
+                messages.push(message);
+                localStorage.setItem(`chat_${roomId}`, JSON.stringify(messages));
+                displayMessages();
+                input.value = '';
+                
+                // Play notification sound (optional)
+                // new Audio('https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3').play();
+            }
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        function copyLink() {
+            navigator.clipboard.writeText(roomLink);
+            alert('Link copied! Share it with anyone to join this chat.');
+        }
+        
+        // Refresh messages every second (for multiple users)
+        setInterval(() => {
+            const newMessages = JSON.parse(localStorage.getItem(`chat_${roomId}`) || '[]');
+            if (JSON.stringify(newMessages) !== JSON.stringify(messages)) {
+                messages = newMessages;
+                displayMessages();
+            }
+        }, 1000);
+        
+        displayMessages();
+        
+        // Set username in title
+        document.title = `Chat Room - ${username}`;
+    </script>
+</body>
+</html>
